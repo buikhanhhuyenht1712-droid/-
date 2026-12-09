@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>DAYMATE</title>
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg"><script src="config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<meta name="claude:search" content="DAYMATE là website cá nhân quản lý lịch trình hằng ngày và học từ vựng tiếng Hàn TOPIK. Có dashboard hôm nay, thêm/sửa/xóa lịch, nhắc việc đến giờ, flashcard ôn tập lặp lại và thống kê tiến độ. Giao diện pastel xanh dương, trắng, xanh mint. Giống một planner kết hợp ứng dụng flashcard.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f3f9fd;--card:#fff;--ink:#23405a;--mute:#6f8aa3;--blue:#8cc7ee;--blue2:#d9eefb;--mint:#9fe3cf;--mint2:#e2f7f0;--line:#e1eef7;--danger:#e58a8a}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#13202b;--card:#1b2d3b;--ink:#e3f0fa;--mute:#93aec4;--blue:#4f93c2;--blue2:#23455d;--mint:#3fa88c;--mint2:#1e3d3a;--line:#2a4254}}
+:root[data-theme="dark"]{--bg:#13202b;--card:#1b2d3b;--ink:#e3f0fa;--mute:#93aec4;--blue:#4f93c2;--blue2:#23455d;--mint:#3fa88c;--mint2:#1e3d3a;--line:#2a4254}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",system-ui,-apple-system,"Noto Sans KR","Malgun Gothic",sans-serif;display:flex;min-height:100vh}
+aside{width:210px;padding:22px 16px;background:var(--card);border-right:1px solid var(--line);position:sticky;top:0;height:100vh;flex-shrink:0}
+.logo{font-weight:800;letter-spacing:.12em;font-size:19px}.logo small{display:block;font-weight:500;font-size:9px;letter-spacing:.2em;color:var(--mute);margin-top:3px}
+nav{margin-top:26px;display:flex;flex-direction:column;gap:6px}
+nav a{padding:10px 14px;border-radius:12px;color:var(--mute);text-decoration:none;font-size:14px;cursor:pointer}
+nav a.on{background:linear-gradient(90deg,var(--blue2),var(--mint2));color:var(--ink);font-weight:600}
+main{flex:1;padding:26px;max-width:900px;min-width:0}
+h1{margin:0;font-size:26px}h2{margin:0 0 12px;font-size:17px}
+.sub{color:var(--mute);margin:4px 0 20px;font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:16px}
+.stat b{display:block;font-size:30px}.stat span{color:var(--mute);font-size:13px}
+.bar{height:10px;border-radius:9px;background:var(--blue2);overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--blue),var(--mint));width:0;transition:width .4s}
+.task{display:flex;gap:12px;align-items:center;padding:12px 4px;border-bottom:1px solid var(--line)}
+.task:last-child{border:0}.task.done .t{text-decoration:line-through;color:var(--mute)}
+.time{font-weight:700;font-size:13px;min-width:108px}.t{flex:1}
+.tag{font-size:11px;padding:3px 9px;border-radius:20px;background:var(--blue2)}.tag.g{background:var(--mint2)}
+input[type=checkbox]{width:19px;height:19px;accent-color:#5bbfa0}
+button{font:inherit;border:0;border-radius:12px;padding:9px 16px;cursor:pointer;background:linear-gradient(90deg,var(--blue),var(--mint));color:#17384f;font-weight:600}
+button.ghost{background:var(--blue2);color:var(--ink)}button.x{background:none;color:var(--danger);padding:4px 8px}
+.form{display:flex;flex-wrap:wrap;gap:8px}
+.form input,.form select{font:inherit;padding:9px 11px;border-radius:11px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.form .title{flex:1;min-width:160px}
+.word{text-align:center;padding:26px 14px;cursor:pointer;background:linear-gradient(135deg,var(--blue2),var(--mint2));border-radius:18px;margin-bottom:12px;min-height:150px}
+.word .ko{font-size:42px;font-weight:700}.word .hint{font-size:12px;color:var(--mute);margin-top:8px}
+.word .back{display:none}.word.flip .back{display:block}.word.flip .hint{display:none}
+.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.toast{position:fixed;right:16px;top:calc(16px + env(safe-area-inset-top,0px));background:var(--card);border:2px solid var(--mint);border-radius:16px;padding:14px 18px;box-shadow:0 8px 24px rgba(0,0,0,.15);z-index:9;max-width:290px}
+.empty{color:var(--mute);padding:10px 0;font-size:14px}
+.bars{display:flex;gap:8px;align-items:flex-end;height:110px}.bars div{flex:1;text-align:center;font-size:11px;color:var(--mute)}.bars i{display:block;background:linear-gradient(var(--mint),var(--blue));border-radius:8px 8px 0 0;margin-bottom:4px;min-height:3px}
+@media(max-width:700px){body{flex-direction:column}aside{width:100%;height:auto;position:static;padding:12px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}nav{flex-direction:row;margin:0;flex-wrap:wrap}nav a{padding:7px 10px;font-size:13px}main{padding:16px}.time{min-width:92px}}
+</style>
+</head>
+<body>
+<aside><div class="logo">DAYMATE<small>YOUR DAY, YOUR PACE.</small></div>
+<nav id="nav"><a href="#dashboard">🏠 Dashboard</a><a href="#planner">🗓 Daily Planner</a><a href="#korean">🇰🇷 Korean Study</a><a href="#progress">📈 My Progress</a></nav><div id="acct" style="margin-top:18px;font-size:12px"></div></aside>
+<main id="app"></main>
+<script>
+const VOCAB=[["약속","hẹn, lời hứa","친구와 약속이 있어요.","TOPIK 3"],["경험","kinh nghiệm","좋은 경험이었어요.","TOPIK 3"],["준비","chuẩn bị","수업을 준비해요.","TOPIK 3"],["환경","môi trường","환경을 보호해야 해요.","TOPIK 4"],["영향","ảnh hưởng","날씨가 기분에 영향을 줘요.","TOPIK 4"],["성격","tính cách","그 사람은 성격이 좋아요.","TOPIK 3"],["계획","kế hoạch","여행 계획을 세웠어요.","TOPIK 3"],["문화","văn hóa","한국 문화를 배워요.","TOPIK 3"],["발전","phát triển, tiến bộ","실력이 많이 발전했어요.","TOPIK 4"],["관계","quan hệ","사람 사이의 관계가 중요해요.","TOPIK 4"],["극복","vượt qua","어려움을 극복했어요.","TOPIK 5"],["노력","nỗ lực","노력은 배신하지 않아요.","TOPIK 4"],["방해","cản trở, làm phiền","공부를 방해하지 마세요.","TOPIK 5"],["유지","duy trì","습관을 유지하세요.","TOPIK 5"],["성취","thành tựu","큰 성취감을 느꼈어요.","TOPIK 6"],["고려","cân nhắc","여러 가지를 고려했어요.","TOPIK 5"]];
+const $=s=>document.querySelector(s);
+const ld=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
+const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const pad=n=>String(n).padStart(2,"0");
+const dk=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const today=()=>dk(new Date());
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let tasks=ld("dm_tasks",null);
+if(!tasks){const t=today();tasks=[["08:00","09:00","Chuẩn bị giáo án tiếng Hàn","Công việc",1],["09:30","11:00","Soạn bài giảng TOPIK","Công việc",0],["14:00","16:00","Dạy tiếng Hàn","Giảng dạy",0],["19:30","20:30","Luyện đọc TOPIK II","Học tiếng Hàn",0],["21:00","21:30","Ôn từ vựng và ngữ pháp","Học tiếng Hàn",0]].map((a,i)=>({id:i+1,date:t,start:a[0],end:a[1],title:a[2],cat:a[3],done:!!a[4]}));sv("dm_tasks",tasks)}
+let srs=ld("dm_srs",{}),log=ld("dm_log",{}),notified=ld("dm_notified",{}),flip=false,cur=null;
+let sb=null,uid=null;
+const save=()=>{sv("dm_tasks",tasks);sv("dm_srs",srs);sv("dm_log",log);sv("dm_notified",notified);sync()};
+async function sync(){if(!sb||!uid||!tasks.length)return;await sb.from("tasks").upsert(tasks.map(t=>({id:t.id,user_id:uid,date:t.date,start_t:t.start,end_t:t.end,title:t.title,cat:t.cat,done:t.done})))}
+const urlB64=b=>Uint8Array.from(atob((b+"=".repeat((4-b.length%4)%4)).replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0));
+async function acct(msg){const a=$("#acct");if(!sb){a.textContent="Chưa cấu hình Supabase (config.js)";return}
+ if(!uid){a.innerHTML='<input id="em" type="email" placeholder="Email" style="width:100%;padding:7px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink)"><button style="width:100%;margin-top:6px" onclick="login()">Đăng nhập</button><div class="sub">'+(msg||"")+'</div>';return}
+ a.innerHTML='<button style="width:100%" onclick="enablePush()">🔔 Bật thông báo</button><div class="sub">'+(msg||"Đã đăng nhập")+'</div>'}
+async function login(){const{error}=await sb.auth.signInWithOtp({email:$("#em").value,options:{emailRedirectTo:location.origin+location.pathname}});acct(error?error.message:"Đã gửi link đăng nhập vào email.")}
+async function enablePush(){try{if(!("serviceWorker" in navigator)||!("PushManager" in window))return acct("Trình duyệt chưa hỗ trợ push");
+ if(await Notification.requestPermission()!=="granted")return acct("Bạn chưa cho phép thông báo");
+ const r=await navigator.serviceWorker.register("sw.js");await navigator.serviceWorker.ready;
+ const sub=await r.pushManager.getSubscription()||await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlB64(CFG.VAPID_PUBLIC_KEY)});
+ const{error}=await sb.from("subscriptions").upsert({endpoint:sub.endpoint,user_id:uid,sub:sub.toJSON()});
+ acct(error?error.message:"Đã bật thông báo ✓")}catch(e){acct("Lỗi: "+e.message)}}
+const DAYS=[1,2,4,7,15];
+function dueWords(){const t=today();return VOCAB.map((v,i)=>i).filter(i=>{const s=srs[i];return !s||s.next<=t})}
+function pickWord(){const d=dueWords();return d.length?d[Math.floor(Math.random()*d.length)]:null}
+function rate(i,ok){const s=srs[i]||{box:0};s.box=ok?Math.min(s.box+1,4):0;const n=new Date();n.setDate(n.getDate()+DAYS[s.box]);s.next=dk(n);srs[i]=s;log[today()]=(log[today()]||0)+1;save();flip=false;cur=pickWord();render()}
+function taskRow(t,edit){return `<div class="task ${t.done?"done":""}"><input type="checkbox" ${t.done?"checked":""} onchange="tog(${t.id})"><div class="time">${t.start} – ${t.end}</div><div class="t">${esc(t.title)}</div><span class="tag ${t.cat==="Học tiếng Hàn"?"g":""}">${esc(t.cat)}</span>${edit?`<button class="x" onclick="del(${t.id})" title="Xóa">✕</button>`:""}</div>`}
+function tog(id){const t=tasks.find(x=>x.id===id);t.done=!t.done;save();render()}
+function del(id){tasks=tasks.filter(x=>x.id!==id);if(sb&&uid)sb.from("tasks").delete().eq("id",id).then(()=>{});save();render()}
+function addTask(){const f=n=>$("#"+n).value;if(!f("ttl").trim())return;tasks.push({id:Date.now(),date:f("tdate"),start:f("ts"),end:f("te"),title:f("ttl").trim(),cat:f("tc"),done:false});save();render()}
+const byTime=a=>a.slice().sort((x,y)=>x.start.localeCompare(y.start));
+function wordCard(){
+ if(cur===null)cur=pickWord();
+ if(cur===null)return `<div class="card"><h2>🎉 Đã ôn xong hôm nay</h2><div class="empty">Không còn từ nào đến hạn ôn. Hẹn bạn ngày mai!</div></div>`;
+ const v=VOCAB[cur];
+ return `<div class="word ${flip?"flip":""}" onclick="flip=!flip;render()"><div class="tag g" style="display:inline-block">${v[3]}</div><div class="ko">${v[0]}</div><div class="hint">Chạm để xem nghĩa</div><div class="back"><b>${v[1]}</b><br><span style="color:var(--mute)">${v[2]}</span></div></div>
+ <div class="row"><button class="ghost" onclick="speak(${cur})">🔊 Nghe</button><button class="ghost" onclick="rate(${cur},false)">Chưa nhớ</button><button onclick="rate(${cur},true)">Đã nhớ ✓</button></div>`}
+function speak(i){try{const u=new SpeechSynthesisUtterance(VOCAB[i][0]);u.lang="ko-KR";speechSynthesis.speak(u)}catch(e){}}
+const views={
+dashboard(){const T=byTime(tasks.filter(t=>t.date===today())),d=T.filter(t=>t.done).length,p=T.length?Math.round(d/T.length*100):0,h=new Date().getHours();
+ const g=h<12?"Good morning!":h<18?"Good afternoon!":"Good evening!",nd=new Date().toLocaleDateString("vi-VN",{weekday:"long",day:"2-digit",month:"2-digit",year:"numeric"});
+ return `<h1>${g}</h1><p class="sub">Một ngày mới, một chút tiến bộ mỗi ngày. · ${nd}</p>
+ <div class="grid"><div class="card stat"><b>${T.length}</b><span>Công việc</span></div><div class="card stat"><b>${d}</b><span>Hoàn thành</span></div><div class="card stat"><b>${T.length-d}</b><span>Còn lại</span></div></div>
+ <div class="card"><h2>Tiến độ hôm nay · ${p}%</h2><div class="bar"><i style="width:${p}%"></i></div></div>
+ <div class="card"><h2>Lịch trình trong ngày</h2>${T.length?T.map(t=>taskRow(t,false)).join(""):`<div class="empty">Hôm nay chưa có lịch. Thêm ở mục Daily Planner nhé.</div>`}</div>
+ <div class="card"><h2>🇰🇷 Từ vựng hôm nay</h2>${wordCard()}</div>`},
+planner(){const ds=[...new Set(tasks.map(t=>t.date))].sort();
+ return `<h1>Daily Planner</h1><p class="sub">Thêm, đánh dấu và xóa lịch trình. Dữ liệu lưu trong trình duyệt này.</p>
+ <div class="card"><h2>Thêm lịch mới</h2><div class="form"><input id="tdate" type="date" value="${today()}"><input id="ts" type="time" value="09:00"><input id="te" type="time" value="10:00"><input id="ttl" class="title" placeholder="Nội dung công việc"><select id="tc"><option>Công việc</option><option>Giảng dạy</option><option>Học tiếng Hàn</option><option>Cá nhân</option></select><button onclick="addTask()">Thêm lịch</button></div></div>
+ ${ds.map(d=>`<div class="card"><h2>${d.split("-").reverse().join("/")}${d===today()?" · Hôm nay":""}</h2>${byTime(tasks.filter(t=>t.date===d)).map(t=>taskRow(t,true)).join("")}</div>`).join("")||`<div class="empty">Chưa có lịch nào.</div>`}`},
+korean(){const m=Object.values(srs).filter(s=>s.box>=3).length;
+ return `<h1>Korean Study</h1><p class="sub">Ôn tập lặp lại ngắt quãng · ${dueWords().length} từ đến hạn · ${VOCAB.length} từ TOPIK 3–6</p><div class="card">${wordCard()}</div>
+ <div class="card"><h2>Kho từ vựng</h2>${VOCAB.map((v,i)=>`<div class="task"><div class="time" style="min-width:60px;font-size:17px">${v[0]}</div><div class="t">${v[1]}</div><span class="tag">${v[3]}</span><span class="tag g">${srs[i]?"Cấp "+(srs[i].box+1):"Mới"}</span></div>`).join("")}</div><p class="sub">Đã thuộc vững: ${m} từ</p>`},
+progress(){const days=[...Array(7)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-6+i);return[dk(d),["CN","T2","T3","T4","T5","T6","T7"][d.getDay()]]}),mx=Math.max(1,...days.map(d=>log[d[0]]||0)),tot=Object.values(log).reduce((a,b)=>a+b,0),dn=tasks.filter(t=>t.done).length;
+ return `<h1>My Progress</h1><p class="sub">Theo dõi việc học và lịch trình.</p>
+ <div class="grid"><div class="card stat"><b>${Object.keys(srs).length}</b><span>Từ đã học</span></div><div class="card stat"><b>${tot}</b><span>Lượt ôn tập</span></div><div class="card stat"><b>${dn}/${tasks.length}</b><span>Lịch đã xong</span></div></div>
+ <div class="card"><h2>Lượt ôn từ 7 ngày qua</h2><div class="bars">${days.map(d=>`<div><i style="height:${(log[d[0]]||0)/mx*80}px"></i>${log[d[0]]||0}<br>${d[1]}</div>`).join("")}</div></div>
+ <div class="card"><button class="ghost" onclick="if(confirm_()){}">Đặt lại dữ liệu</button></div>`}};
+let askReset=false;function confirm_(){if(!askReset){askReset=true;render();return false}["dm_tasks","dm_srs","dm_log","dm_notified"].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});location.reload();return true}
+function render(){const v=(location.hash||"#dashboard").slice(1);const n=views[v]?v:"dashboard";
+ document.querySelectorAll("#nav a").forEach(a=>a.classList.toggle("on",a.getAttribute("href")==="#"+n));
+ $("#app").innerHTML=views[n]();if(askReset&&n==="progress"){document.querySelector(".card:last-child button").textContent="Bấm lần nữa để xác nhận xóa"}else askReset=false}
+function toast(msg){const d=document.createElement("div");d.className="toast";d.innerHTML=msg;document.body.appendChild(d);setTimeout(()=>d.remove(),12000);d.onclick=()=>d.remove();}
+function check(){const n=new Date(),now=n.getHours()*60+n.getMinutes();tasks.forEach(t=>{if(t.done||t.date!==today())return;const[h,m]=t.start.split(":").map(Number),diff=h*60+m-now;
+ [[10,"pre"],[0,"now"]].forEach(([lead,tag])=>{const key=t.id+tag;if(diff<=lead&&diff>=lead-2&&!notified[key]){notified[key]=1;save();toast(`⏰ <b>${tag==="pre"?"Sắp đến giờ (10 phút nữa)":"Đã đến giờ"}</b><br>${esc(t.start)} · ${esc(t.title)}`)}})})}
+addEventListener("hashchange",()=>{cur=null;flip=false;render()});
+
+render();check();setInterval(check,30000);
+(async()=>{if(!window.CFG||!CFG.SUPABASE_URL||!window.supabase)return acct();
+ sb=supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_ANON_KEY);
+ const{data}=await sb.auth.getSession();uid=data.session?data.session.user.id:null;
+ if(uid){const{data:r}=await sb.from("tasks").select("*");
+  if(r&&r.length){tasks=r.map(x=>({id:x.id,date:x.date,start:x.start_t.slice(0,5),end:x.end_t.slice(0,5),title:x.title,cat:x.cat,done:x.done}));sv("dm_tasks",tasks);render()}else sync()}
+ acct()})();
+</script>
+</body>
+</html>
